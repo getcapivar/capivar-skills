@@ -232,7 +232,9 @@ test('SDD Smoke Checkpoint routes Achei problema through a fix subagent, both re
 
 test('SDD Smoke Checkpoint keeps the final smoke and records skipped checkpoints after pular_proximos', () => {
   const s = section(read(SDD), 'Smoke Checkpoint');
-  for (const t of ['The `final` smoke', 'still happens', 'pulado (pular_proximos)']) assert.ok(s.includes(t), `missing ${t}`);
+  for (const t of ['The `final` smoke', 'still happens', '`Smoke: pulado — pular_proximos`']) assert.ok(s.includes(t), `missing ${t}`);
+  // The status stays in the closed set; the reason goes after the dash, not into the status.
+  assert.ok(!s.includes('pulado (pular_proximos)'), 'status variant outside the closed set');
 });
 
 test('SDD process graph shows Achei problema inside smoke-test', () => {
@@ -248,8 +250,23 @@ const taskBlock = () => {
   return m[0];
 };
 
-test('create-plan task format carries an optional Smoke: line after Pronto quando', () => {
+test('create-plan task format carries a Smoke: line after Pronto quando', () => {
   assert.ok(appearsBetween(taskBlock(), 'Smoke:', 'Pronto quando:', '```'));
+});
+
+// The checklist requires Smoke: on user-visible tasks, so the template and SKILL.md must not call it optional.
+test('create-plan template and SKILL.md say Smoke: is present only on user-visible tasks, never optional', () => {
+  const block = taskBlock();
+  const smokeLine = block.split('\n').find((l) => l.startsWith('Smoke:'));
+  assert.doesNotMatch(smokeLine, /opcional/i, 'template placeholder calls Smoke: optional');
+  const flat = (s) => s.replace(/\s+/g, ' ');
+  const tpl = flat(planFile('template.md'));
+  const skill = flat(planFile('SKILL.md'));
+  for (const [name, text] of [['template.md', tpl], ['SKILL.md', skill]]) {
+    assert.doesNotMatch(text, /optional\s+`Smoke:`|`Smoke:` is optional/, `${name} calls Smoke: optional`);
+    for (const s of ['user-visible', 'test-only']) assert.ok(text.includes(s), `${name} missing ${s}`);
+  }
+  assert.match(tpl, /does not count toward the 4–6 lines/);
 });
 
 test('create-plan checklist asks for Smoke: on user-visible tasks and not on internal or test-only ones', () => {

@@ -242,12 +242,12 @@ Arquivos: <criar/modificar, caminhos exatos>
 Interface: <assinaturas que outras tarefas consomem ou produzem>
 Teste: <o que o teste prova, incluindo um caso negativo — escrito antes do código>
 Pronto quando: <critério observável>
-Smoke: <opcional — 1–5 passos curtos que um humano faz no app rodando>
+Smoke: <só em tarefa com mudança visível ao usuário — 1–5 passos curtos que um humano faz no app rodando>
 ```
 
-**`Smoke:` is optional and does not count toward the 4–6 lines.** Only a task with a
-user-visible change gets it — a screen, a route, a command, an output someone sees; a test-only,
-config or internal task does not. Absent means no checkpoint. When present,
+**`Smoke:` is present only on a task with a user-visible change and does not count toward the
+4–6 lines.** There it is required — a screen, a route, a command, an output someone sees; a
+test-only, config or internal task has no `Smoke:` line. Absent means no checkpoint. When present,
 `/subagent-driven-development` stops after that task (both reviews passed) and runs the
 `smoke-test` skill with these steps as the roteiro.
 

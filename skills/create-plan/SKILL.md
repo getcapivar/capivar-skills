@@ -326,9 +326,10 @@ its line budget in [template.md](template.md).
 
 **11. Write `## Tarefas`.** Same file. The execution order opens it, then the tasks — each one
 `Arquivos`, `Interface`, `Teste` (with a negative case) and `Pronto quando`, in 4–6 lines and with
-no code: the implementer subagent writes it test-first. A task with a user-visible change adds an
-optional `Smoke:` line (1–5 steps) that makes `/subagent-driven-development` pause for a smoke
-checkpoint after it. **The last task creates
+no code: the implementer subagent writes it test-first. A task with a user-visible change must
+add a `Smoke:` line (1–5 steps, not counted in the 4–6 lines) that makes
+`/subagent-driven-development` pause for a smoke checkpoint after it; a test-only, config or
+internal task has none. **The last task creates
 `<target>/ARCHITECTURE.md`** from §4. Tasks cover the **v1** only; nothing from Fase 2 becomes a
 task.
 

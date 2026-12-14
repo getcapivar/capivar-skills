@@ -101,7 +101,7 @@ digraph process {
 A plan task may carry a `Smoke:` field: a short manual script for the human. After **both** reviews (spec, then quality) of such a task approve, and before marking it complete, you — the controller, never a subagent — invoke the `smoke-test` skill in mode `checkpoint` with that task's `Smoke:` text. `smoke-test` owns the whole procedure; don't repeat it here.
 
 - **Returns `ok`, `corrigido`, `pulado` or `n/a`:** keep the status and its one-line summary with the task, mark it complete, continue.
-- **`pular_proximos` is set** (the human chose Pular os próximos): no more mid-plan checkpoints in this run; each later task marked `Smoke:` records `pulado (pular_proximos)` as its status and is not smoked. The `final` smoke in `finishing-a-development-branch` still happens.
+- **`pular_proximos` is set** (the human chose Pular os próximos): no more mid-plan checkpoints in this run; each later task marked `Smoke:` records status `pulado` with the reason — `Smoke: pulado — pular_proximos` — and is not smoked. The `final` smoke in `finishing-a-development-branch` still happens.
 - **No status** (the checkout is on the default branch): stop; move the work to a branch first.
 
 Fixes happen inside `smoke-test`'s own loop — it never returns Achei problema. Where that loop says "fix it", you fill in the fixer:
