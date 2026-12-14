@@ -154,7 +154,7 @@ npx skills add https://github.com/mattpocock/skills --skill grilling --skill dom
 ```
 
 `finishing-a-development-branch` carrega um patch local (Step 1.5: Smoke Test e a linha `Smoke:`
-nas opções 1 e 2): ao re-vendorizar, reaplique-o; `tests/skills.test.mjs` falha se ele sumir.
+nas opções 1, 2 e 3): ao re-vendorizar, reaplique-o; `tests/skills.test.mjs` falha se ele sumir.
 
 ## Licença
 

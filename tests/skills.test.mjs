@@ -258,3 +258,37 @@ test('create-plan checklist asks for Smoke: on user-visible tasks and not on int
     assert.ok(tasks.includes(s), `missing ${s}`);
   }
 });
+
+// Bug and Small change tracks call smoke-test right after /code-review, usually before a commit:
+// a committed-only diff would be empty there and pass as docs-only.
+test('smoke-test Detect sees uncommitted and untracked changes, and an empty list is never `n/a`', () => {
+  const detect = section(read('smoke-test'), '1\\. Detect');
+  for (const s of ['git merge-base', 'git ls-files --others --exclude-standard']) {
+    assert.ok(detect.includes(s), `missing ${s}`);
+  }
+  assert.doesNotMatch(detect, /\.\.\.HEAD/);
+  assert.match(detect, /empty list is never `n\/a`/);
+});
+
+test('smoke-test Contract lets a track step call `final` before its PR, not only finishing', () => {
+  const contract = section(read('smoke-test'), 'Contract');
+  for (const s of ['`finishing-a-development-branch`', 'track step']) assert.ok(contract.includes(s), `missing ${s}`);
+});
+
+// No PR leaves without a Smoke: line, whoever opens it and even when the smoke never ran.
+test('smoke-test Return makes whoever opens the PR write the Smoke: line, n/a when it never ran', () => {
+  const ret = section(read('smoke-test'), '6\\. Return');
+  for (const s of ['whoever opens', 'Smoke: n/a — <motivo>']) assert.ok(ret.includes(s), `missing ${s}`);
+});
+
+// A track step may already have run the final smoke: finishing must not start a second server
+// and ask the same question again for the same code.
+test('finishing Step 1.5 reuses a `final` status already returned for the same HEAD', () => {
+  const step = section(read('finishing-a-development-branch'), 'Step 1\\.5: Smoke Test');
+  for (const s of ['already returned', 'same HEAD', 'reuse']) assert.ok(step.includes(s), `missing ${s}`);
+});
+
+test('finishing Option 3 (Keep as-is) reports the Smoke: line for the later PR', () => {
+  const text = read('finishing-a-development-branch').replace(/\r\n/g, '\n');
+  assert.ok(appearsBetween(text, '`Smoke:`', '#### Option 3: Keep As-Is', '#### Option 4'));
+});

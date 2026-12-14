@@ -14,7 +14,8 @@ yourself, then hand it to the human with a short script and ask. The human is th
 ## Contract
 
 - **Call:** `smoke-test` with `mode ∈ {checkpoint, final}` and the task's `Smoke:` script, if any.
-  - `final` — `finishing-a-development-branch`, always, before the merge/PR menu.
+  - `final` — right before a PR or merge: `finishing-a-development-branch` (always, before its
+    menu) or a pipeline track step that opens the PR without it (e.g. Bug, Small change).
   - `checkpoint` — `subagent-driven-development`, after both reviews of a task that has `Smoke:`.
 - **Return:** `status ∈ {ok, pulado, n/a, corrigido}` + `pular_proximos` (only in `checkpoint`).
   - `ok` — Funcionou with no human-reported problem. Fixes made during the automatic check
@@ -22,9 +23,9 @@ yourself, then hand it to the human with a short script and ask. The human is th
   - `corrigido` — only after a human **Achei problema**: fixed, and a re-run said Funcionou.
   - `pulado` — the human chose Pular (keep the optional reason).
   - `n/a` — nothing to run (step 1). No question was asked.
-  - on the default branch: **no status** — an error the caller resolves (move the work to a
-    branch) before any PR.
-- **PR line** the caller writes under "Como foi verificado":
+  - on the default branch, or nothing changed in the checkout: **no status** — an error the
+    caller resolves (put the work on a branch, in this checkout) before any PR.
+- **PR line** under "Como foi verificado", written by whoever opens the PR (step 6):
   `Smoke: <status> — <roteiro, motivo ou correção>`
 
 ## Sequence: detect → start → check → ask → stop → return
@@ -36,11 +37,15 @@ minus `origin/`, else the `HEAD branch` line of `git remote show origin`. No `or
 neither works) → skip the fetch; `<default>` = whichever of `main`/`master` exists locally. If
 the checkout is on `<default>`, stop here — never start a server there — and return **no status**.
 
-Then decide `n/a` **without asking** when either holds:
+Then list the changed files against the base, committed or not (the change may not be committed
+yet): `git diff --name-only $(git merge-base origin/<default> HEAD)` plus
+`git ls-files --others --exclude-standard` (no `origin`: `<default>` for `origin/<default>`). An
+empty list is never `n/a`: nothing changed in this checkout, so return **no status**.
 
-- The diff against the base (`git diff --name-only origin/<default>...HEAD`; no `origin`:
-  `<default>...HEAD`) touches only docs or config with no runtime effect: `*.md`, `docs/**`,
-  `LICENSE`, `.github/**`, editor/lint config.
+Decide `n/a` **without asking** when either holds:
+
+- That list touches only docs or config with no runtime effect: `*.md`, `docs/**`, `LICENSE`,
+  `.github/**`, editor/lint config.
 - The worktree has no runnable surface: no `.claude/launch.json` **and** no `dev`-like script in
   `package.json` (or the stack's equivalent).
 
@@ -106,18 +111,10 @@ One question, no recommended option (the human decides). Options:
   re-run returns `corrigido` (or the human picks Pular).
 - A dismissed or expired questionnaire is **not** an answer: no PR, ask again.
 
-Use your harness's questionnaire tool — at most 4 questions, 2–4 options each:
-
-| Harness | Questionnaire tool |
-|---|---|
-| Claude Code (CLI, Desktop, IDE) | `AskUserQuestion` |
-| Cursor | the ask question tool |
-| Codex | `request_user_input` |
-| VS Code (Copilot) | `vscode/askQuestions` |
-| Gemini CLI | `ask_user` |
-| OpenCode | `question` |
-
-No such tool → ask one numbered question in chat, in one line.
+Use your harness's questionnaire tool, at most 4 questions with 2–4 options each: Claude Code
+`AskUserQuestion`, Cursor's ask question tool, Codex `request_user_input`, VS Code (Copilot)
+`vscode/askQuestions`, Gemini CLI `ask_user`, OpenCode `question`. No such tool → ask one
+numbered question in chat, in one line.
 
 ### 5. Stop — unconditional
 
@@ -130,8 +127,11 @@ skill. Re-runs after a fix start a fresh server, record its PID, and stop it aga
 
 ### 6. Return
 
-Hand `status` (+ `pular_proximos` in `checkpoint`) and the one-line summary to the caller. The
-caller stores it and writes the `Smoke:` line; this skill writes no PR.
+Hand `status` (+ `pular_proximos` in `checkpoint`) and the one-line summary to the caller, who
+keeps it. This skill writes no PR: whoever opens one (finishing's PR option, or the main agent at
+a track's PR step) writes the `Smoke:` line in its body. A branch never smoked (e.g. a change with
+no user-visible effect) still gets one: `Smoke: n/a — <motivo>`. No PR yet → report the line, so
+the later PR carries it.
 
 ## Security
 

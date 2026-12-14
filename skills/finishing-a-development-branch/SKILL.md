@@ -42,10 +42,13 @@ Stop. Don't proceed to Step 1.5.
 **Before presenting options, invoke the `smoke-test` skill in mode `final`.** It owns the whole
 procedure; don't repeat it here.
 
+- **Already smoked:** if `smoke-test` in mode `final` already returned a status in this session for
+  the same HEAD, with no changes since (e.g. a track step ran it just before), reuse that status and
+  its summary — don't start the server or ask again.
 - **Returns `ok`, `corrigido`, `pulado` or `n/a`:** keep the status and its one-line summary, continue to Step 2.
 - **Human reports a problem (Achei problema):** `smoke-test` fixes it and re-runs. Stay in this step —
   the options menu never appears until a new smoke returns a status.
-- **No status** (the checkout is on the default branch): stop; move the work to a branch before any merge or PR.
+- **No status** (the checkout is on the default branch, or has no change): stop; put the work on a branch before any merge or PR.
 
 The kept status goes into Step 5 as the line `Smoke: <status> — <roteiro, motivo ou correção>`.
 
@@ -151,7 +154,8 @@ Smoke: <status> — <roteiro, motivo ou correção>
 
 #### Option 3: Keep As-Is
 
-Report: "Keeping branch <name>. Worktree preserved at <path>."
+Report: "Keeping branch <name>. Worktree preserved at <path>." plus the `Smoke:` line from Step 1.5,
+so the PR opened later carries it.
 
 **Don't cleanup worktree.**
 
@@ -209,7 +213,7 @@ git worktree prune  # Self-healing: clean up any stale registrations
 |--------|-------|------|---------------|----------------|---------------|
 | 1. Merge locally | yes | - | - | yes | final message |
 | 2. Create PR | - | yes | yes | - | PR body |
-| 3. Keep as-is | - | - | yes | - | - |
+| 3. Keep as-is | - | - | yes | - | final message |
 | 4. Discard | - | - | - | yes (force) | - |
 
 ## Common Mistakes
