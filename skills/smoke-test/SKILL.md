@@ -18,7 +18,7 @@ yourself, then hand it to the human with a short script and ask. The human is th
   - `checkpoint` — `subagent-driven-development`, after both reviews of a task that has `Smoke:`.
 - **Return:** `status ∈ {ok, pulado, n/a, corrigido}` + `pular_proximos` (only in `checkpoint`).
   - `ok` — Funcionou with no human-reported problem. Fixes made during the automatic check
-    (step 3) still return `ok`; name them in the summary.
+    (steps 2–3) still return `ok`; name them in the summary.
   - `corrigido` — only after a human **Achei problema**: fixed, and a re-run said Funcionou.
   - `pulado` — the human chose Pular (keep the optional reason).
   - `n/a` — nothing to run (step 1). No question was asked.
@@ -32,10 +32,9 @@ yourself, then hand it to the human with a short script and ask. The human is th
 ### 1. Detect — before promising anything
 
 First: `git fetch origin`; `<default>` = `git symbolic-ref --short refs/remotes/origin/HEAD`
-minus `origin/`. That ref missing (repo not cloned) → the `HEAD branch` line of
-`git remote show origin`, else whichever of `main`/`master` exists. With no `origin`, skip the fetch
-and use the local default branch as the base. If the checkout is on `<default>`, stop here — never
-start a server there — and return **no status** (see Contract).
+minus `origin/`, else the `HEAD branch` line of `git remote show origin`. No `origin` (or
+neither works) → skip the fetch; `<default>` = whichever of `main`/`master` exists locally. If
+the checkout is on `<default>`, stop here — never start a server there — and return **no status**.
 
 Then decide `n/a` **without asking** when either holds:
 
@@ -66,11 +65,11 @@ Never say "subi o app" when nothing was detected.
    `run_in_background`). Remember the task id — you own this server.
 5. **Wait** for the ready line or the port, at most 120 s. Up → record the PID now listening on
    the port (`netstat -ano` / `lsof -i :<port>`): that process tree is yours. Not up → show the
-   log tail, with lines that look like secrets (connection strings, tokens, `KEY=value`) redacted,
-   and treat it as **Achei problema** (step 4).
+   log tail, with lines that look like secrets (connection strings, tokens, `KEY=value`) redacted;
+   fix and retry like a step 3 failure (status stays `ok`). Cannot fix (e.g. a missing database or
+   service) → show that log and open the questionnaire (step 4): Achei problema or Pular.
 
-Do **not** use `preview_start {name}`: it reads the launch.json of the *session's* project root,
-not the worktree's, so it would start the wrong code. Open the pane on the URL instead.
+Never `preview_start {name}`: it starts the session root's launch.json, not the worktree's.
 
 ### 3. Check — automatic smoke, before calling the human
 
@@ -79,8 +78,8 @@ In the browser pane (Claude Code: `preview_start {url: "http://localhost:<port>"
 - open the changed screen/route, read the page text, read console errors, take a screenshot.
 - Failure → fix it, rerun the tests, and re-check **before** asking the human.
 
-No browser pane (CLI, Codex): the server still starts; give the URL and the script. On success the
-status is still `ok`; say it in the summary: `Smoke: ok — sem painel; roteiro: ...`.
+No browser pane (e.g. Claude Code in a terminal, Codex): the server still starts; give the URL
+and the script. On success the status is still `ok`; say so: `Smoke: ok — sem painel; roteiro: ...`.
 
 ### 4. Ask — the human tests by hand
 
@@ -141,14 +140,11 @@ caller stores it and writes the `Smoke:` line; this skill writes no PR.
 - Never read or print `.env*`; the dev server loads it itself. launch.json `env` values are passed
   to the process, never shown (step 2).
 - Only `localhost` URLs.
-- Never start a server in a checkout that is on the default branch.
 
 ## Red flags — stop and correct
 
 - Opening the PR because "tests pass" without having asked the human.
 - Skipping the question because the user is in a hurry — offer **Pular**, don't decide for them.
 - Saying "subi o app" for a docs-only diff, or asking about one (that is `n/a`).
-- Calling `preview_start {name}` for a worktree.
 - Ending the turn with the dev server still running, or killing one you did not start.
-- Running this skill inside a subagent.
 - Letting `pular_proximos` skip the `final` smoke.
