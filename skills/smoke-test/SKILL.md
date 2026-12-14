@@ -1,6 +1,6 @@
 ---
 name: smoke-test
-description: Use when a branch is about to become a PR or be merged, or a plan task marked `Smoke:` just passed both reviews — runs the app in dev mode from the worktree, smokes it automatically, asks the human to test it by hand through the questionnaire, always stops the server it started, and returns the status for the PR's `Smoke:` line.
+description: Use when a branch is about to become a PR or be merged, or a plan task marked `Smoke:` just passed both reviews.
 ---
 
 # Smoke Test
@@ -22,6 +22,8 @@ yourself, then hand it to the human with a short script and ask. The human is th
   - `corrigido` — only after a human **Achei problema**: fixed, and a re-run said Funcionou.
   - `pulado` — the human chose Pular (keep the optional reason).
   - `n/a` — nothing to run (step 1). No question was asked.
+  - on the default branch: **no status** — an error the caller resolves (move the work to a
+    branch) before any PR.
 - **PR line** the caller writes under "Como foi verificado":
   `Smoke: <status> — <roteiro, motivo ou correção>`
 
@@ -33,8 +35,7 @@ First: `git fetch origin`; `<default>` = `git symbolic-ref --short refs/remotes/
 minus `origin/`. That ref missing (repo not cloned) → the `HEAD branch` line of
 `git remote show origin`, else whichever of `main`/`master` exists. With no `origin`, skip the fetch
 and use the local default branch as the base. If the checkout is on `<default>`, stop here — never
-start a server there. Return **no status**: it is an error the caller must resolve (move the work
-to a branch) before any PR.
+start a server there — and return **no status** (see Contract).
 
 Then decide `n/a` **without asking** when either holds:
 
@@ -63,9 +64,10 @@ Never say "subi o app" when nothing was detected.
    `-- --port <n>`); if you cannot, report port + PID and ask.
 4. **Run** the command as a background shell task in the worktree (Claude Code: Bash with
    `run_in_background`). Remember the task id — you own this server.
-5. **Wait** for the ready line or the port, at most 120 s. Not up → show the log tail, with lines
-   that look like secrets (connection strings, tokens, `KEY=value`) redacted, and treat it as
-   **Achei problema** (step 4).
+5. **Wait** for the ready line or the port, at most 120 s. Up → record the PID now listening on
+   the port (`netstat -ano` / `lsof -i :<port>`): that process tree is yours. Not up → show the
+   log tail, with lines that look like secrets (connection strings, tokens, `KEY=value`) redacted,
+   and treat it as **Achei problema** (step 4).
 
 Do **not** use `preview_start {name}`: it reads the launch.json of the *session's* project root,
 not the worktree's, so it would start the wrong code. Open the pane on the URL instead.
@@ -122,9 +124,10 @@ No such tool → ask one numbered question in chat, in one line.
 
 After the answer, on error, or on interruption: stop the server **you** started (Claude Code:
 `TaskStop` with the background task id), then confirm the port is free. Still held (on Windows a
-child `node`/`pnpm` can outlive TaskStop)? Kill only the process tree you started — the PID now on
-the port you found free in step 2 — and re-check. Never touch other PIDs, nor a server that
-was already running before this skill. Re-runs after a fix start a fresh server and stop it again.
+child `node`/`pnpm` can outlive TaskStop)? Only if the holder is the PID you recorded in step 2,
+kill its tree (`taskkill /PID <pid> /T /F`; elsewhere `kill <pid>`) and re-check. Another PID →
+report it, do not kill. Never touch other PIDs, nor a server that was already running before this
+skill. Re-runs after a fix start a fresh server, record its PID, and stop it again.
 
 ### 6. Return
 

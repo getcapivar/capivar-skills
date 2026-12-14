@@ -84,7 +84,28 @@ test('smoke-test covers the fallbacks: no origin/HEAD, no origin, port override,
 });
 
 test('smoke-test reads only the launch.json keys it needs, never the whole file', () => {
-  assert.match(read('smoke-test'), /node -e/);
+  const text = read('smoke-test');
+  assert.match(text, /node -e/);
+  assert.match(text, /never Read\/cat the whole file/);
+});
+
+// The text between a `## <title>` / `### <title>` heading and the next heading of any level.
+const section = (text, title) => {
+  const m = text.replace(/\r\n/g, '\n').match(new RegExp(`^#{2,3} ${title}[^\\n]*\\n([\\s\\S]*?)(?=^#{2,3} |$(?![\\s\\S]))`, 'm'));
+  assert.ok(m, `no section ${title}`);
+  return m[1];
+};
+
+test('smoke-test Contract names the default-branch outcome callers must handle', () => {
+  assert.match(section(read('smoke-test'), 'Contract'), /default branch[^\n]*\*\*no status\*\*/);
+});
+
+test('smoke-test kills only the PID it recorded at start, never whoever holds the port now', () => {
+  const text = read('smoke-test');
+  assert.match(section(text, '2\\. Start'), /record the PID/);
+  const stop = section(text, '5\\. Stop');
+  assert.match(stop, /PID you recorded in step 2/);
+  assert.doesNotMatch(stop, /PID now on\s+the port/);
 });
 
 test('smoke-test keeps the status set closed: no status variants like `ok (sem painel)`', () => {
