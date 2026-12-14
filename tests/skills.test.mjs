@@ -238,3 +238,23 @@ test('SDD Smoke Checkpoint keeps the final smoke and records skipped checkpoints
 test('SDD process graph shows Achei problema inside smoke-test', () => {
   assert.ok(dot(read(SDD), 'process').includes('(inside smoke-test)'));
 });
+
+const planFile = (name) => fs.readFileSync(path.join(SKILLS, 'create-plan', name), 'utf8').replace(/\r\n/g, '\n');
+
+// The ```md block of the task format in Parte VII: the one that opens with `### T<N>`.
+const taskBlock = () => {
+  const m = planFile('template.md').match(/```md\n### T<N>[\s\S]*?\n```/);
+  assert.ok(m, 'no task format block');
+  return m[0];
+};
+
+test('create-plan task format carries an optional Smoke: line after Pronto quando', () => {
+  assert.ok(appearsBetween(taskBlock(), 'Smoke:', 'Pronto quando:', '```'));
+});
+
+test('create-plan checklist asks for Smoke: on user-visible tasks and not on internal or test-only ones', () => {
+  const tasks = section(planFile('review-checklist.md'), 'Tarefas');
+  for (const s of ['`Smoke:`', 'user-visible', 'test-only', 'internal', 'does not']) {
+    assert.ok(tasks.includes(s), `missing ${s}`);
+  }
+});
