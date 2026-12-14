@@ -68,3 +68,7 @@ test('smoke-test carries the contract: modes, statuses, answers and the PR line'
     assert.ok(text.includes(s), `missing ${s}`);
   }
 });
+
+test('smoke-test keeps the status set closed: no status variants like `ok (sem painel)`', () => {
+  assert.doesNotMatch(read('smoke-test'), /`(ok|pulado|n\/a|corrigido) \(/);
+});
