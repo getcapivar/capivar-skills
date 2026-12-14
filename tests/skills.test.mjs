@@ -172,3 +172,49 @@ test('README warns that the vendored finishing skill carries a local smoke-test 
     assert.ok(vendored.includes(s), `missing ${s}`);
   }
 });
+
+const SDD = 'subagent-driven-development';
+
+test('SDD names the smoke checkpoint contract: smoke-test, checkpoint, pular_proximos, Smoke:', () => {
+  const text = read(SDD);
+  for (const s of ['`smoke-test`', '`checkpoint`', 'pular_proximos', '`Smoke:`']) {
+    assert.ok(text.includes(s), `missing ${s}`);
+  }
+});
+
+// The paragraph that opens with `**Continuous execution:**`, up to the next blank line.
+const continuous = () => {
+  const m = read(SDD).replace(/\r\n/g, '\n').match(/^\*\*Continuous execution:\*\*[^\n]*(?:\n(?!\n)[^\n]*)*/m);
+  assert.ok(m, 'no Continuous execution paragraph');
+  return m[0];
+};
+
+test('SDD Continuous execution names the smoke checkpoint as its one planned pause', () => {
+  const p = continuous();
+  for (const s of ['`smoke-test`', '`Smoke:`']) assert.ok(p.includes(s), `missing ${s}`);
+});
+
+test('SDD Continuous execution still forbids "Should I continue?" prompts', () => {
+  assert.ok(continuous().includes('"Should I continue?" prompts'));
+});
+
+// The ```dot block of `digraph <name>`.
+const dot = (text, name) => {
+  const m = text.replace(/\r\n/g, '\n').match(new RegExp(`\`\`\`dot\\ndigraph ${name} \\{[\\s\\S]*?\\n\`\`\``));
+  assert.ok(m, `no digraph ${name}`);
+  return m[0];
+};
+
+test('SDD process graph routes an approved task through the smoke checkpoint', () => {
+  const g = dot(read(SDD), 'process');
+  for (const s of ['smoke-test', 'checkpoint', 'pular_proximos', 'Smoke:']) assert.ok(g.includes(s), `missing ${s}`);
+  // Quality approval no longer jumps straight to "Mark task complete": the checkpoint sits between.
+  assert.doesNotMatch(g, /"Code quality reviewer subagent approves\?" -> "Mark task complete in TodoWrite"/);
+});
+
+test('SDD Red Flags and Integration cover smoke-test', () => {
+  const text = read(SDD);
+  const flags = section(text, 'Red Flags');
+  for (const s of ['`smoke-test` inside a subagent', 'pular_proximos']) assert.ok(flags.includes(s), `missing ${s}`);
+  assert.ok(section(text, 'Integration').includes('**smoke-test**'), 'Integration does not list smoke-test');
+});
