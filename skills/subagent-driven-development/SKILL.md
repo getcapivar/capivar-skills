@@ -59,7 +59,7 @@ digraph process {
         "Implementer subagent fixes quality issues" [shape=box];
         "Task has Smoke: and pular_proximos not set?" [shape=diamond];
         "Controller invokes smoke-test (mode checkpoint)" [shape=box style=filled fillcolor=lightyellow];
-        "Human chose Achei problema?" [shape=diamond];
+        "Human chose Achei problema? (inside smoke-test)" [shape=diamond];
         "Dispatch fix subagent for this task" [shape=box];
         "Mark task complete in TodoWrite" [shape=box];
     }
@@ -85,10 +85,10 @@ digraph process {
     "Code quality reviewer subagent approves?" -> "Task has Smoke: and pular_proximos not set?" [label="yes"];
     "Task has Smoke: and pular_proximos not set?" -> "Controller invokes smoke-test (mode checkpoint)" [label="yes"];
     "Task has Smoke: and pular_proximos not set?" -> "Mark task complete in TodoWrite" [label="no"];
-    "Controller invokes smoke-test (mode checkpoint)" -> "Human chose Achei problema?";
-    "Human chose Achei problema?" -> "Dispatch fix subagent for this task" [label="yes"];
-    "Dispatch fix subagent for this task" -> "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" [label="re-review, then re-smoke"];
-    "Human chose Achei problema?" -> "Mark task complete in TodoWrite" [label="no - keep status"];
+    "Controller invokes smoke-test (mode checkpoint)" -> "Human chose Achei problema? (inside smoke-test)";
+    "Human chose Achei problema? (inside smoke-test)" -> "Dispatch fix subagent for this task" [label="yes"];
+    "Dispatch fix subagent for this task" -> "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" [label="both reviews again, then smoke-test re-runs (Funcionou = corrigido)"];
+    "Human chose Achei problema? (inside smoke-test)" -> "Mark task complete in TodoWrite" [label="no - smoke-test returns status"];
     "Mark task complete in TodoWrite" -> "More tasks remain?";
     "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
     "More tasks remain?" -> "Dispatch final code reviewer subagent for entire implementation" [label="no"];
@@ -101,9 +101,13 @@ digraph process {
 A plan task may carry a `Smoke:` field: a short manual script for the human. After **both** reviews (spec, then quality) of such a task approve, and before marking it complete, you — the controller, never a subagent — invoke the `smoke-test` skill in mode `checkpoint` with that task's `Smoke:` text. `smoke-test` owns the whole procedure; don't repeat it here.
 
 - **Returns `ok`, `corrigido`, `pulado` or `n/a`:** keep the status and its one-line summary with the task, mark it complete, continue.
-- **`pular_proximos` is set** (the human chose Pular os próximos): no more mid-plan checkpoints in this run. The `final` smoke in `finishing-a-development-branch` still happens.
-- **Human reports a problem (Achei problema):** dispatch a fix subagent for this task with the human's description, run both reviews again as usual, then invoke `smoke-test` in mode `checkpoint` again. The task stays open until a smoke returns a status.
+- **`pular_proximos` is set** (the human chose Pular os próximos): no more mid-plan checkpoints in this run; each later task marked `Smoke:` records `pulado (pular_proximos)` as its status and is not smoked. The `final` smoke in `finishing-a-development-branch` still happens.
 - **No status** (the checkout is on the default branch): stop; move the work to a branch first.
+
+Fixes happen inside `smoke-test`'s own loop — it never returns Achei problema. Where that loop says "fix it", you fill in the fixer:
+
+- **Human reports a problem (Achei problema):** dispatch a fix subagent for this task with the human's description, then run both reviews (spec, then quality) again as usual. Only then does `smoke-test` re-run from its step 2 as a re-run after Achei problema, so a Funcionou returns `corrigido`. The task stays open until it returns a status.
+- **The automatic check (its steps 2–3) fails:** same fixer — a fix subagent for this task, then both reviews again — before the check is retried. Never fix it yourself.
 
 Tasks without `Smoke:` never stop here.
 

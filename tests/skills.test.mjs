@@ -218,3 +218,23 @@ test('SDD Red Flags and Integration cover smoke-test', () => {
   for (const s of ['`smoke-test` inside a subagent', 'pular_proximos']) assert.ok(flags.includes(s), `missing ${s}`);
   assert.ok(section(text, 'Integration').includes('**smoke-test**'), 'Integration does not list smoke-test');
 });
+
+// smoke-test owns the Achei problema loop and only returns ok/pulado/n/a/corrigido: SDD plugs its
+// fix subagent + both reviews into that loop, and the re-run is a re-run (Funcionou → corrigido).
+test('SDD Smoke Checkpoint routes Achei problema through a fix subagent, both reviews and a re-run', () => {
+  const s = section(read(SDD), 'Smoke Checkpoint');
+  for (const t of ['inside `smoke-test`', 'fix subagent', 'both reviews', 'automatic check', 're-run', '`corrigido`']) {
+    assert.ok(s.includes(t), `missing ${t}`);
+  }
+  // A fresh invocation would forget it is a re-run and return `ok` instead of `corrigido`.
+  assert.doesNotMatch(s, /invoke `smoke-test` in mode `checkpoint` again/);
+});
+
+test('SDD Smoke Checkpoint keeps the final smoke and records skipped checkpoints after pular_proximos', () => {
+  const s = section(read(SDD), 'Smoke Checkpoint');
+  for (const t of ['The `final` smoke', 'still happens', 'pulado (pular_proximos)']) assert.ok(s.includes(t), `missing ${t}`);
+});
+
+test('SDD process graph shows Achei problema inside smoke-test', () => {
+  assert.ok(dot(read(SDD), 'process').includes('(inside smoke-test)'));
+});
