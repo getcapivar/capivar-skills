@@ -30,13 +30,17 @@ yourself, then hand it to the human with a short script and ask. The human is th
 ### 1. Detect — before promising anything
 
 First: `git fetch origin`; `<default>` = `git symbolic-ref --short refs/remotes/origin/HEAD`
-minus `origin/`. If the checkout is on `<default>`, stop here — never start a server there. Return
-**no status**: it is an error the caller must resolve (move the work to a branch) before any PR.
+minus `origin/`. That ref missing (repo not cloned) → the `HEAD branch` line of
+`git remote show origin`, else whichever of `main`/`master` exists. With no `origin`, skip the fetch
+and use the local default branch as the base. If the checkout is on `<default>`, stop here — never
+start a server there. Return **no status**: it is an error the caller must resolve (move the work
+to a branch) before any PR.
 
 Then decide `n/a` **without asking** when either holds:
 
-- The diff against the base (`git diff --name-only origin/<default>...HEAD`) touches only docs or
-  config with no runtime effect: `*.md`, `docs/**`, `LICENSE`, `.github/**`, editor/lint config.
+- The diff against the base (`git diff --name-only origin/<default>...HEAD`; no `origin`:
+  `<default>...HEAD`) touches only docs or config with no runtime effect: `*.md`, `docs/**`,
+  `LICENSE`, `.github/**`, editor/lint config.
 - The worktree has no runnable surface: no `.claude/launch.json` **and** no `dev`-like script in
   `package.json` (or the stack's equivalent).
 
@@ -44,17 +48,19 @@ Never say "subi o app" when nothing was detected.
 
 ### 2. Start — from the worktree, in the background
 
-1. **Command source:** the WORKTREE's `.claude/launch.json` (`runtimeExecutable`, `runtimeArgs`,
-   `cwd`, `port`) read as data; else the `dev` script with the package manager its lockfile names
-   (`pnpm-lock.yaml` → pnpm, `bun.lock*` → bun, `yarn.lock` → yarn, else npm). Never print the
-   config's `env` values — they can hold secrets. If it has `env`, pass those variables to the
-   background process without echoing them: load them from the file in the same shell invocation
-   that starts the server, or through the runtime's own mechanism — never paste the values into a
-   printed command or the summary. Cannot pass them safely → report the variable **names** and ask.
+1. **Command source:** the WORKTREE's `.claude/launch.json`, read as data and only the keys you
+   need: extract `runtimeExecutable`, `runtimeArgs`, `cwd`, `port` and the `env` key **names** with
+   a small `node -e` — never Read/cat the whole file, that puts the `env` values in the transcript.
+   Else the `dev` script with the package manager its lockfile names (`pnpm-lock.yaml` → pnpm,
+   `bun.lock*` → bun, `yarn.lock` → yarn, else npm). No `cwd` (monorepo) → the package that
+   contains the changed files. If it has `env`, the start command loads those values itself (e.g. a
+   `node -e` launcher that reads the file and spawns the server with them) — never paste the values
+   into a printed command or the summary. Cannot → report the variable **names** and ask.
 2. **Deps:** missing `node_modules` (or equivalent) → install, or run the project's documented
    bootstrap, first.
 3. **Port:** if it is already taken, check whether that server was running before you. Use the
-   config's `autoPort`/another free port; if you cannot, report port + PID and ask.
+   config's `autoPort`/another free port, passed the way the framework expects (`PORT=<n>` or
+   `-- --port <n>`); if you cannot, report port + PID and ask.
 4. **Run** the command as a background shell task in the worktree (Claude Code: Bash with
    `run_in_background`). Remember the task id — you own this server.
 5. **Wait** for the ready line or the port, at most 120 s. Not up → show the log tail, with lines

@@ -61,12 +61,30 @@ test('smoke-test exists and its description starts with "Use when"', () => {
   assert.match(fm.description, /^Use when/);
 });
 
+test('smoke-test description names its trigger moments: PR, merge and a `Smoke:` task', () => {
+  const { description } = frontmatter(read('smoke-test'));
+  for (const s of ['PR', 'merge', '`Smoke:`']) assert.ok(description.includes(s), `missing ${s}`);
+});
+
+// The contract terms are checked against the whole body on purpose: the description stays a
+// short trigger, and the body is where the contract lives.
 test('smoke-test carries the contract: modes, statuses, answers and the PR line', () => {
   const text = read('smoke-test');
   for (const s of ['checkpoint', 'final', '`ok`', '`pulado`', '`n/a`', '`corrigido`', 'pular_proximos',
     'Funcionou', 'Achei problema', 'Pular', 'Pular os próximos', 'Smoke: <status>']) {
     assert.ok(text.includes(s), `missing ${s}`);
   }
+});
+
+test('smoke-test covers the fallbacks: no origin/HEAD, no origin, port override, missing cwd', () => {
+  const text = read('smoke-test');
+  for (const s of ['git remote show origin', 'no `origin`', 'PORT=', '--port', 'No `cwd`']) {
+    assert.ok(text.includes(s), `missing ${s}`);
+  }
+});
+
+test('smoke-test reads only the launch.json keys it needs, never the whole file', () => {
+  assert.match(read('smoke-test'), /node -e/);
 });
 
 test('smoke-test keeps the status set closed: no status variants like `ok (sem painel)`', () => {
