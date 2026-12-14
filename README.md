@@ -71,7 +71,8 @@ npx skills remove discovery
 | `typescript-code-quality` | Capivar | Boas práticas de qualidade de código TypeScript (simplicidade primeiro, tsconfig/lint estritos, sem `any`, validação de fronteira com Zod, unions discriminadas exaustivas, tratamento de erros, async correto). Documento único e autocontido. |
 | `using-git-worktrees` | [obra/superpowers](https://github.com/obra/superpowers) | Garante um workspace isolado (git worktree nativo ou fallback) antes de iniciar feature work que precisa de isolamento ou de executar um plano. |
 | `requesting-code-review` | [obra/superpowers](https://github.com/obra/superpowers) | Solicita revisão de código ao concluir tarefas/features ou antes do merge, para verificar se o trabalho atende aos requisitos. |
-| `finishing-a-development-branch` | [obra/superpowers](https://github.com/obra/superpowers) | Com a implementação concluída e testes passando, apresenta opções estruturadas para integrar o trabalho: merge, PR ou cleanup. |
+| `finishing-a-development-branch` | [obra/superpowers](https://github.com/obra/superpowers) + patch Capivar | Com a implementação concluída e testes passando, apresenta opções estruturadas para integrar o trabalho: merge, PR ou cleanup. |
+| `smoke-test` | Capivar | Sobe o app em modo dev antes do PR/merge, faz o smoke automático e pergunta se você quer testar — **Funcionou** / **Achei problema** / **Pular**. |
 | `caveman` | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | Modo de comunicação ultra-comprimido (~75% menos tokens) mantendo precisão técnica; níveis lite/full/ultra (+ wenyan). Dispara em "caveman mode" / `/caveman`. |
 | `improve-codebase-architecture` | [mattpocock/skills](https://github.com/mattpocock/skills) | Escaneia o codebase por oportunidades de aprofundamento (deepening), apresenta em relatório HTML visual e faz grilling na opção escolhida. |
 
@@ -100,9 +101,13 @@ opcionais, em qualquer combinação — nenhum é pré-requisito:
    grill-me se não tem                   /subagent-driven-development
                                          executa as tarefas; a última
                                          cria o ARCHITECTURE.md na raiz
+                                         tarefa com Smoke: ──► smoke-test (checkpoint)
                                                      │
                                                      ▼
                         /requesting-code-review ──► /finishing-a-development-branch
+                                                     │  antes do menu merge/PR
+                                                     ▼
+                                         smoke-test (final) ──► merge ou PR
 
 rota issue tracker: /specify ──► /to-prd ──► /to-issues ──► /create-plan
 ```
@@ -116,8 +121,8 @@ plano e nasce durante a implementação, não durante o planejamento.
 ### Skills autorais deste repositório
 
 `create-prompt`, `discovery`, `specify`, `to-prd`, `to-issues`, `create-plan`,
-`subagent-driven-development` e `typescript-code-quality` são mantidas **aqui** — este repositório
-é a fonte de verdade delas. Edite direto em `skills/<nome>/` e commite.
+`subagent-driven-development`, `typescript-code-quality` e `smoke-test` são mantidas **aqui** —
+este repositório é a fonte de verdade delas. Edite direto em `skills/<nome>/` e commite.
 
 - `specify` é um fork do `brainstorming` de
   [obra/superpowers](https://github.com/obra/superpowers), com o caminho de saída trocado para
@@ -147,6 +152,9 @@ npx skills add https://github.com/mattpocock/skills --skill grill-me --skill gri
 npx skills add https://github.com/mattpocock/skills --skill grilling --skill domain-modeling --copy -a claude-code
 # depois: mover de .claude/skills/<nome> para skills/<nome>, remover a pasta agents/ e remover .claude/
 ```
+
+`finishing-a-development-branch` carrega um patch local (Step 1.5: Smoke Test e a linha `Smoke:`
+nas opções 1, 2 e 3): ao re-vendorizar, reaplique-o; `tests/skills.test.mjs` falha se ele sumir.
 
 ## Licença
 

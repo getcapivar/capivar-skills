@@ -114,9 +114,11 @@ considere | avalie
       a decision still open
 - [ ] Every task has `Arquivos` (exact paths — no globs, no "testes ao lado"), `Interface`, `Teste`
       with **a negative case** and
-      `Pronto quando` with an observable criterion — in 4–6 lines (heading not counted) and **with
-      no code**.
+      `Pronto quando` with an observable criterion — in 4–6 lines (heading and `Smoke:` not
+      counted) and **with no code**.
       `/subagent-driven-development` hands each task's text to a subagent that sees nothing else
+- [ ] A task with a user-visible change carries `Smoke:` (1–5 short steps a human does in the
+      running app); a test-only, config or internal task does not — no `Smoke:` there
 - [ ] Every name a task uses is defined by that task or an earlier one; no "igual à T\<N\>"
 - [ ] Tasks implement the **v1** of §18 only, and none rests on a question in "Perguntas em aberto"
 - [ ] **The last task creates `<target>/ARCHITECTURE.md`** from §4: a Mermaid block with the same

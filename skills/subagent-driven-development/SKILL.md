@@ -11,7 +11,7 @@ Execute plan by dispatching fresh subagent per task, with two-stage review after
 
 **Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
 
-**Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping. The only reasons to stop are: BLOCKED status you cannot resolve, ambiguity that genuinely prevents progress, or all tasks complete. "Should I continue?" prompts and progress summaries waste their time — they asked you to execute the plan, so execute it.
+**Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping. The only reasons to stop are: BLOCKED status you cannot resolve, ambiguity that genuinely prevents progress, a smoke checkpoint (`smoke-test` in mode `checkpoint`, only after a task whose plan text has a `Smoke:` field — see Smoke Checkpoint), or all tasks complete. "Should I continue?" prompts and progress summaries waste their time — they asked you to execute the plan, so execute it.
 
 ## When to Use
 
@@ -37,7 +37,7 @@ digraph when_to_use {
 - Same session (no context switch)
 - Fresh subagent per task (no context pollution)
 - Two-stage review after each task: spec compliance first, then code quality
-- Faster iteration (no human-in-loop between tasks)
+- Faster iteration (no human-in-loop between tasks, except marked smoke checkpoints)
 
 ## The Process
 
@@ -57,6 +57,10 @@ digraph process {
         "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [shape=box];
         "Code quality reviewer subagent approves?" [shape=diamond];
         "Implementer subagent fixes quality issues" [shape=box];
+        "Task has Smoke: and pular_proximos not set?" [shape=diamond];
+        "Controller invokes smoke-test (mode checkpoint)" [shape=box style=filled fillcolor=lightyellow];
+        "Human chose Achei problema? (inside smoke-test)" [shape=diamond];
+        "Dispatch fix subagent for this task" [shape=box];
         "Mark task complete in TodoWrite" [shape=box];
     }
 
@@ -78,13 +82,34 @@ digraph process {
     "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" -> "Code quality reviewer subagent approves?";
     "Code quality reviewer subagent approves?" -> "Implementer subagent fixes quality issues" [label="no"];
     "Implementer subagent fixes quality issues" -> "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [label="re-review"];
-    "Code quality reviewer subagent approves?" -> "Mark task complete in TodoWrite" [label="yes"];
+    "Code quality reviewer subagent approves?" -> "Task has Smoke: and pular_proximos not set?" [label="yes"];
+    "Task has Smoke: and pular_proximos not set?" -> "Controller invokes smoke-test (mode checkpoint)" [label="yes"];
+    "Task has Smoke: and pular_proximos not set?" -> "Mark task complete in TodoWrite" [label="no"];
+    "Controller invokes smoke-test (mode checkpoint)" -> "Human chose Achei problema? (inside smoke-test)";
+    "Human chose Achei problema? (inside smoke-test)" -> "Dispatch fix subagent for this task" [label="yes"];
+    "Dispatch fix subagent for this task" -> "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" [label="both reviews again, then smoke-test re-runs (Funcionou = corrigido)"];
+    "Human chose Achei problema? (inside smoke-test)" -> "Mark task complete in TodoWrite" [label="no - smoke-test returns status"];
     "Mark task complete in TodoWrite" -> "More tasks remain?";
     "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
     "More tasks remain?" -> "Dispatch final code reviewer subagent for entire implementation" [label="no"];
     "Dispatch final code reviewer subagent for entire implementation" -> "Use finishing-a-development-branch";
 }
 ```
+
+## Smoke Checkpoint
+
+A plan task may carry a `Smoke:` field: a short manual script for the human. After **both** reviews (spec, then quality) of such a task approve, and before marking it complete, you — the controller, never a subagent — invoke the `smoke-test` skill in mode `checkpoint` with that task's `Smoke:` text. `smoke-test` owns the whole procedure; don't repeat it here.
+
+- **Returns `ok`, `corrigido`, `pulado` or `n/a`:** keep the status and its one-line summary with the task, mark it complete, continue.
+- **`pular_proximos` is set** (the human chose Pular os próximos): no more mid-plan checkpoints in this run; each later task marked `Smoke:` records status `pulado` with the reason — `Smoke: pulado — pular_proximos` — and is not smoked. The `final` smoke in `finishing-a-development-branch` still happens.
+- **No status** (the checkout is on the default branch): stop; move the work to a branch first.
+
+Fixes happen inside `smoke-test`'s own loop — it never returns Achei problema. Where that loop says "fix it", you fill in the fixer:
+
+- **Human reports a problem (Achei problema):** dispatch a fix subagent for this task with the human's description, then run both reviews (spec, then quality) again as usual. Only then does `smoke-test` re-run from its step 2 as a re-run after Achei problema, so a Funcionou returns `corrigido`. The task stays open until it returns a status.
+- **The automatic check (its steps 2–3) fails:** same fixer — a fix subagent for this task, then both reviews again — before the check is retried. Never fix it yourself.
+
+Tasks without `Smoke:` never stop here.
 
 ## Model Selection
 
@@ -248,6 +273,8 @@ Done!
 - Let implementer self-review replace actual review (both are needed)
 - **Start code quality review before spec compliance is ✅** (wrong order)
 - Move to next task while either review has open issues
+- Run `smoke-test` inside a subagent (only the controller has the questionnaire)
+- Skip the smoke checkpoint of a task marked `Smoke:` unless the human chose Pular os próximos (`pular_proximos`) earlier in this run
 
 **If subagent asks questions:**
 - Answer clearly and completely
@@ -270,6 +297,7 @@ Done!
 - **using-git-worktrees** - Ensures isolated workspace (creates one or verifies existing)
 - **create-plan** - Creates the plan this skill executes
 - **requesting-code-review** - Code review template for reviewer subagents
+- **smoke-test** - Mode `checkpoint` after both reviews of a task marked `Smoke:` (controller only)
 - **finishing-a-development-branch** - Complete development after all tasks
 
 **Subagents should use:**

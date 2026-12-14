@@ -9,7 +9,7 @@ description: Use when implementation is complete, all tests pass, and you need t
 
 Guide completion of development work by presenting clear options and handling chosen workflow.
 
-**Core principle:** Verify tests → Detect environment → Present options → Execute choice → Clean up.
+**Core principle:** Verify tests → Smoke test → Detect environment → Present options → Execute choice → Clean up.
 
 **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
 
@@ -33,9 +33,24 @@ Tests failing (<N> failures). Must fix before completing:
 Cannot proceed with merge/PR until tests pass.
 ```
 
-Stop. Don't proceed to Step 2.
+Stop. Don't proceed to Step 1.5.
 
-**If tests pass:** Continue to Step 2.
+**If tests pass:** Continue to Step 1.5.
+
+### Step 1.5: Smoke Test
+
+**Before presenting options, invoke the `smoke-test` skill in mode `final`.** It owns the whole
+procedure; don't repeat it here.
+
+- **Already smoked:** if `smoke-test` in mode `final` already returned a status in this session for
+  the same HEAD, with no changes since (e.g. a track step ran it just before), reuse that status and
+  its summary — don't start the server or ask again.
+- **Returns `ok`, `corrigido`, `pulado` or `n/a`:** keep the status and its one-line summary, continue to Step 2.
+- **Human reports a problem (Achei problema):** `smoke-test` fixes it and re-runs. Stay in this step —
+  the options menu never appears until a new smoke returns a status.
+- **No status** (the checkout is on the default branch, or has no change): stop; put the work on a branch before any merge or PR.
+
+The kept status goes into Step 5 as the line `Smoke: <status> — <roteiro, motivo ou correção>`.
 
 ### Step 2: Detect Environment
 
@@ -118,6 +133,8 @@ Then: Cleanup worktree (Step 6), then delete branch:
 git branch -d <feature-branch>
 ```
 
+Report the `Smoke:` line from Step 1.5 in the final message.
+
 #### Option 2: Push and Create PR
 
 ```bash
@@ -125,11 +142,20 @@ git branch -d <feature-branch>
 git push -u origin <feature-branch>
 ```
 
+The PR body (here and in the detached-HEAD PR option) carries the `Smoke:` line from Step 1.5
+under "Como foi verificado":
+
+```
+## Como foi verificado
+Smoke: <status> — <roteiro, motivo ou correção>
+```
+
 **Do NOT clean up worktree** — user needs it alive to iterate on PR feedback.
 
 #### Option 3: Keep As-Is
 
-Report: "Keeping branch <name>. Worktree preserved at <path>."
+Report: "Keeping branch <name>. Worktree preserved at <path>." plus the `Smoke:` line from Step 1.5,
+so the PR opened later carries it.
 
 **Don't cleanup worktree.**
 
@@ -183,18 +209,22 @@ git worktree prune  # Self-healing: clean up any stale registrations
 
 ## Quick Reference
 
-| Option | Merge | Push | Keep Worktree | Cleanup Branch |
-|--------|-------|------|---------------|----------------|
-| 1. Merge locally | yes | - | - | yes |
-| 2. Create PR | - | yes | yes | - |
-| 3. Keep as-is | - | - | yes | - |
-| 4. Discard | - | - | - | yes (force) |
+| Option | Merge | Push | Keep Worktree | Cleanup Branch | `Smoke:` line |
+|--------|-------|------|---------------|----------------|---------------|
+| 1. Merge locally | yes | - | - | yes | final message |
+| 2. Create PR | - | yes | yes | - | PR body |
+| 3. Keep as-is | - | - | yes | - | final message |
+| 4. Discard | - | - | - | yes (force) | - |
 
 ## Common Mistakes
 
 **Skipping test verification**
 - **Problem:** Merge broken code, create failing PR
 - **Fix:** Always verify tests before offering options
+
+**Presenting options before the smoke step returns**
+- **Problem:** Merge or PR of code nobody ran, or a menu shown while a reported problem is still open
+- **Fix:** Run `smoke-test` (mode `final`) after the tests and wait for its status
 
 **Open-ended questions**
 - **Problem:** "What should I do next?" is ambiguous
@@ -224,6 +254,7 @@ git worktree prune  # Self-healing: clean up any stale registrations
 
 **Never:**
 - Proceed with failing tests
+- Present options before the smoke step returns
 - Merge without verifying tests on result
 - Delete work without confirmation
 - Force-push without explicit request
