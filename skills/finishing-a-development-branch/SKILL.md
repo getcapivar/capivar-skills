@@ -40,7 +40,7 @@ Stop. Don't proceed to Step 1.5.
 ### Step 1.5: Smoke Test
 
 **Before presenting options, invoke the `smoke-test` skill in mode `final`.** It owns the whole
-procedure (start the app in dev mode, check it, ask the human, stop the server); don't repeat it here.
+procedure; don't repeat it here.
 
 - **Returns `ok`, `corrigido`, `pulado` or `n/a`:** keep the status and its one-line summary, continue to Step 2.
 - **Human reports a problem (Achei problema):** `smoke-test` fixes it and re-runs. Stay in this step —

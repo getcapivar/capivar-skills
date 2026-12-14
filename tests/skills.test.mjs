@@ -144,9 +144,14 @@ test('appearsBetween rejects a smoke heading that comes after Present Options', 
   assert.equal(appearsBetween(late, SMOKE_STEP, 'Step 1: Verify Tests', 'Step 2: Detect Environment'), false);
 });
 
-test('finishing calls smoke-test in mode `final` and carries the PR line', () => {
-  const text = read('finishing-a-development-branch');
-  for (const s of ['`smoke-test`', '`final`', 'Smoke: <status>']) assert.ok(text.includes(s), `missing ${s}`);
+test('finishing calls smoke-test in mode `final` inside Step 1.5', () => {
+  const step = section(read('finishing-a-development-branch'), 'Step 1\\.5: Smoke Test');
+  for (const s of ['`smoke-test`', 'mode `final`']) assert.ok(step.includes(s), `missing ${s}`);
+});
+
+test('finishing puts the Smoke: line under "Como foi verificado" in the PR body', () => {
+  const text = read('finishing-a-development-branch').replace(/\r\n/g, '\n');
+  assert.ok(appearsBetween(text, 'Smoke: <status>', '## Como foi verificado\n', '```'));
 });
 
 test('finishing runs the smoke step after Verify Tests and before Detect Environment', () => {
@@ -154,7 +159,16 @@ test('finishing runs the smoke step after Verify Tests and before Detect Environ
     '### Step 1: Verify Tests', '### Step 2: Detect Environment'));
 });
 
+const readme = () => fs.readFileSync(path.join(SKILLS, '..', 'README.md'), 'utf8');
+
 test('README lists smoke-test', () => {
-  const readme = fs.readFileSync(path.join(SKILLS, '..', 'README.md'), 'utf8');
-  assert.ok(readme.includes('`smoke-test`'), 'missing `smoke-test`');
+  assert.ok(readme().includes('`smoke-test`'), 'missing `smoke-test`');
+});
+
+// finishing-a-development-branch is vendored but patched: re-vendoring must not drop Step 1.5 silently.
+test('README warns that the vendored finishing skill carries a local smoke-test patch', () => {
+  const vendored = section(readme(), 'Skills vendorizadas de terceiros');
+  for (const s of ['`finishing-a-development-branch` carrega um patch local', 'Step 1.5', 'reaplique']) {
+    assert.ok(vendored.includes(s), `missing ${s}`);
+  }
 });
