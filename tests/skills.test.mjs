@@ -124,3 +124,37 @@ test('smoke-test kills only the PID it recorded at start, never whoever holds th
 test('smoke-test keeps the status set closed: no status variants like `ok (sem painel)`', () => {
   assert.doesNotMatch(read('smoke-test'), /`(ok|pulado|n\/a|corrigido) \(/);
 });
+
+// True when `marker` occurs after the first `before` and before the first `after` that follows it.
+export function appearsBetween(text, marker, before, after) {
+  const b = text.indexOf(before);
+  if (b < 0) return false;
+  const m = text.indexOf(marker, b + before.length);
+  if (m < 0) return false;
+  return text.indexOf(after, b + before.length) > m;
+}
+
+const SMOKE_STEP = '### Step 1.5: Smoke Test';
+
+test('appearsBetween rejects a smoke heading that comes after Present Options', () => {
+  const ordered = `### Step 1: Verify Tests\n${SMOKE_STEP}\n### Step 2: Detect Environment\n### Step 4: Present Options\n`;
+  const late = '### Step 1: Verify Tests\n### Step 2: Detect Environment\n### Step 4: Present Options\n' +
+    `${SMOKE_STEP}\n`;
+  assert.equal(appearsBetween(ordered, SMOKE_STEP, 'Step 1: Verify Tests', 'Step 2: Detect Environment'), true);
+  assert.equal(appearsBetween(late, SMOKE_STEP, 'Step 1: Verify Tests', 'Step 2: Detect Environment'), false);
+});
+
+test('finishing calls smoke-test in mode `final` and carries the PR line', () => {
+  const text = read('finishing-a-development-branch');
+  for (const s of ['`smoke-test`', '`final`', 'Smoke: <status>']) assert.ok(text.includes(s), `missing ${s}`);
+});
+
+test('finishing runs the smoke step after Verify Tests and before Detect Environment', () => {
+  assert.ok(appearsBetween(read('finishing-a-development-branch'), SMOKE_STEP,
+    '### Step 1: Verify Tests', '### Step 2: Detect Environment'));
+});
+
+test('README lists smoke-test', () => {
+  const readme = fs.readFileSync(path.join(SKILLS, '..', 'README.md'), 'utf8');
+  assert.ok(readme.includes('`smoke-test`'), 'missing `smoke-test`');
+});
