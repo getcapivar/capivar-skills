@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SKILLS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills');
+
+// The YAML frontmatter of a SKILL.md as a flat { key: value } map (top-level scalars only).
+function frontmatter(text) {
+  const m = text.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/);
+  if (!m) return null;
+  const out = {};
+  for (const line of m[1].split('\n')) {
+    const kv = line.match(/^([A-Za-z][\w-]*):\s*(.*)$/);
+    if (kv) out[kv[1]] = kv[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+  return out;
+}
+
+// Problems with the skills under `root`: a dir without SKILL.md, without frontmatter,
+// or whose frontmatter `name` differs from the dir name. Non-directories are skipped.
+export function skillProblems(root) {
+  const problems = [];
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const file = path.join(root, entry.name, 'SKILL.md');
+    if (!fs.existsSync(file)) { problems.push(`${entry.name}: no SKILL.md`); continue; }
+    const fm = frontmatter(fs.readFileSync(file, 'utf8'));
+    if (!fm) problems.push(`${entry.name}: no frontmatter`);
+    else if (fm.name !== entry.name) problems.push(`${entry.name}: name is "${fm.name}"`);
+  }
+  return problems;
+}
+
+const read = (skill) => fs.readFileSync(path.join(SKILLS, skill, 'SKILL.md'), 'utf8');
+
+test('every skill dir has a SKILL.md whose name matches the dir', () => {
+  assert.deepEqual(skillProblems(SKILLS), []);
+});
+
+test('skillProblems reports a fixture whose name differs from its dir', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'good'));
+    fs.writeFileSync(path.join(tmp, 'good', 'SKILL.md'), '---\nname: good\ndescription: x\n---\n');
+    fs.mkdirSync(path.join(tmp, 'swapped'));
+    fs.writeFileSync(path.join(tmp, 'swapped', 'SKILL.md'), '---\nname: other\ndescription: x\n---\n');
+    fs.mkdirSync(path.join(tmp, 'empty'));
+    fs.writeFileSync(path.join(tmp, 'stray.md'), 'not a skill');
+    assert.deepEqual(skillProblems(tmp).sort(), ['empty: no SKILL.md', 'swapped: name is "other"']);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('smoke-test exists and its description starts with "Use when"', () => {
+  const fm = frontmatter(read('smoke-test'));
+  assert.equal(fm.name, 'smoke-test');
+  assert.match(fm.description, /^Use when/);
+});
+
+test('smoke-test carries the contract: modes, statuses, answers and the PR line', () => {
+  const text = read('smoke-test');
+  for (const s of ['checkpoint', 'final', '`ok`', '`pulado`', '`n/a`', '`corrigido`', 'pular_proximos',
+    'Funcionou', 'Achei problema', 'Pular', 'Pular os próximos', 'Smoke: <status>']) {
+    assert.ok(text.includes(s), `missing ${s}`);
+  }
+});
